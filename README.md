@@ -95,11 +95,25 @@ Each one's size, peak, age, growth over 10 and 30 minutes, merges and splits, an
 or came in from outside the radar are painted over its area as input maps. They move with the wind
 during the forecast.
 
+![Tracked rain cells](docs/cells.png)
+
+*Rain cells on 7 Nov 2026, 08:30, outlined by stage (yellow new, green growing, white mature,
+red decaying, magenta came in from outside the radar), labelled with track number and age.
+[Animation of the 30 minutes before](docs/cells.gif). Made with
+`python tools/build_cells.py --plot 202611070830 30`.*
+
 The loss (`loss_v2` in `tools/train_img.py`) mixes the error at each cell with the error
 over ~10 and ~40 km areas, adds scores for rain at 20 and 35 dBZ, and penalises a
 wrong total rain area. The first version scored only the cell error. It "dried up": a
 shower predicted 5 km off was punished twice, so the network learned to drop uncertain
 rain. By 90 minutes it showed only 9% of the real rain area.
+
+![Real radar vs predictions](docs/prediction_v1_v2.png)
+
+*A held-out day (2 Dec 2026, 11:10). Rows: what the radar really saw, moving the latest radar
+with the wind, the first network ("old net", dries up), the network with the v2 loss ("new net").
+Columns: the last real image, then +10, +30, +60, +90 minutes. "area" is the predicted rain area
+as a share of the real one.*
 
 Tested like the chance network (4 blocks of days, each predicted by a network that
 never saw them), against moving the latest radar with the wind:
@@ -126,6 +140,12 @@ on every new radar frame, ~0.3 s on a GPU):
   Averaging into 2 km cells counts only ~70% of the rain, and the factor corrects that. Over
   the next 60/90 minutes it gets totals of ≥1 mm right more often than moving the radar
   (CSI 0.270/0.278 vs 0.251/0.244). The page shows the expected mm for the next hour.
+
+![The app's map frames](docs/map_frames.png)
+
+*Map frames from a live run on 7 Dec 2026: the latest IMS radar image, then the predicted images
+the map shows at +10, +30, +60 and +90 minutes. Showers grow, fade and merge instead of only
+moving; the 2 km predictions look smoother than the radar.*
 
 Without `nowcast/data/img_model_v2.pt` and `img_rain.json` (or if the network fails), the app
 uses the chance network alone and moves the radar with the wind.
