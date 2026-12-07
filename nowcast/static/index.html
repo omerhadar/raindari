@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rain Nowcast</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="map"></div>
+<div id="loading">Calculating forecast…</div>
+
+<div id="panel" class="card">
+  <div class="head">
+    <div class="txt">
+      <p id="headline">Finding your location…</p>
+      <p id="sub">Allow location access, or tap the map to pick a spot.</p>
+    </div>
+    <button id="toggle" aria-label="Minimize panel" title="Minimize">▾</button>
+  </div>
+  <div id="details">
+    <div class="chart" id="chart" title="Tap a minute to show it on the map"></div>
+    <div class="ticks"><span>now</span><span>+10</span><span>+20</span><span>+30</span><span>+40</span><span>+50</span><span>+60 min</span></div>
+    <div id="readout"></div>
+    <p class="disclaimer">Forecasts are estimates, not certainties: rain can start, stop or move differently than shown.</p>
+    <div class="note" id="note"></div>
+    <div class="row">
+      <button class="primary" id="locate">Use my location</button>
+      <button id="refresh" disabled>Refresh</button>
+    </div>
+  </div>
+</div>
+
+<div id="mode" class="card" hidden></div>
+
+<div id="player" class="card">
+  <button id="play" aria-label="Play">▶</button>
+  <input type="range" id="slider" min="0" max="0" value="0" disabled>
+  <div id="when">–</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

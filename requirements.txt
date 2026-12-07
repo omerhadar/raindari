@@ -1,0 +1,7 @@
+httpx
+numpy
+pillow
+opencv-python-headless
+fastapi
+uvicorn
+tzdata

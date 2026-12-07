@@ -1,0 +1,66 @@
+  :root {
+    --bg: #ffffff; --fg: #1b1f24; --muted: #5d6670; --card: rgba(255,255,255,.96);
+    --line: #e3e6ea; --accent: #1f6feb; --rain: #2f7de1; --forecast: #b25e00; --warn: #b42318;
+    --shadow: 0 4px 18px rgba(0,0,0,.15);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111418; --fg: #e8eaed; --muted: #9aa3ad; --card: rgba(24,28,33,.96);
+      --line: #2c323a; --accent: #4c8dff; --rain: #5aa2ff; --forecast: #f0a24a; --warn: #ff8a80;
+      --shadow: 0 4px 18px rgba(0,0,0,.5); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  .basemap { filter: grayscale(1) contrast(.9) brightness(1.05); }
+  @media (prefers-color-scheme: dark) { .basemap { filter: grayscale(1) invert(1) brightness(.85) contrast(.9); } }
+  .card { position: absolute; z-index: 1000; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); }
+
+  #panel { top: 12px; left: 12px; width: 360px; max-width: calc(100% - 24px); padding: 12px 14px; }
+  .head { display: flex; align-items: flex-start; gap: 8px; }
+  .head .txt { flex: 1; min-width: 0; }
+  #headline { font-size: 19px; font-weight: 650; margin: 0; }
+  #sub { color: var(--muted); margin: 2px 0 0; }
+  #toggle { flex: none; width: 32px; height: 32px; padding: 0; font-size: 16px; line-height: 1; }
+  #details { margin-top: 12px; }
+  #panel.collapsed #details { display: none; }
+  #panel.collapsed #headline { font-size: 16px; }
+
+  .chart { display: grid; grid-template-columns: repeat(61, 1fr); gap: 1px; align-items: end; height: 70px;
+    border-bottom: 1px solid var(--line); cursor: pointer; touch-action: none; }
+  .chart div { background: var(--rain); min-height: 1px; border-radius: 1px 1px 0 0; }
+  .chart div.cur { background: var(--forecast); min-height: 4px; }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 3px; }
+  #readout { font-size: 13px; margin-top: 6px; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .note .err { color: var(--warn); }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+
+  #player { left: 50%; transform: translateX(-50%); bottom: 24px; width: 520px; max-width: calc(100% - 24px);
+    padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
+  #slider { flex: 1; min-width: 0; accent-color: var(--accent); }
+  #when { min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .badge { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 6px; margin-left: 4px;
+    background: var(--line); color: var(--muted); }
+  .badge.fc { background: var(--forecast); color: #fff; }
+  .disclaimer { font-size: 12px; margin: 8px 0 0; padding: 6px 8px; border-radius: 6px;
+    background: color-mix(in srgb, var(--forecast) 12%, transparent); color: var(--fg); }
+  #mode { left: 50%; transform: translateX(-50%); bottom: 76px; padding: 5px 12px; font-size: 13px;
+    font-weight: 600; text-align: center; max-width: calc(100% - 24px); }
+  #mode[hidden] { display: none; }
+  #mode.fc { background: var(--forecast); color: #fff; }
+  #mode.obs { color: var(--fg); }
+  #loading { position: absolute; top: 12px; right: 56px; z-index: 1000; display: none;
+    background: var(--card); padding: 6px 12px; border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; }
+
+  @media (max-width: 600px) {
+    #panel { top: auto; bottom: 72px; left: 8px; max-width: calc(100% - 16px); width: calc(100% - 16px); }
+    #player { bottom: 8px; max-width: calc(100% - 16px); width: calc(100% - 16px); }
+    #headline { font-size: 17px; }
+    .badge .kind { display: none; }  /* the banner at the top says it; keeps the slider wide */
+    #mode { top: 12px; bottom: auto; width: calc(100% - 16px); max-width: calc(100% - 16px); }
+  }

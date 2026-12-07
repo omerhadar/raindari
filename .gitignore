@@ -1,0 +1,9 @@
+.cache/
+secrets/
+logs/
+out*/
+__pycache__/
+.certbot-venv/
+archive/
+.claude/
+*.pyc
