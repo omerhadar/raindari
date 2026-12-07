@@ -34,7 +34,7 @@ The page asks for your location (or tap the map), shows the last hour of radar a
 ### Speed
 
 Inside the IMS radar area, one forecast for the whole area is computed in the background
-whenever IMS publishes a new frame (`nowcast/engine.py`, ~5-10 s every 5 minutes). A
+whenever IMS publishes a new frame (`nowcast/engine.py`, ~5-15 s every 5 minutes). A
 request only moves a small spot around its position along that motion (~20 ms), and map
 images are shared: the area is split into 12 overlapping ~400 km windows. Motion is
 measured once per pair of radar frames, at half resolution, and reused. Outside IMS
@@ -79,6 +79,71 @@ the season adds rainy days (then restart the server):
     cd tools && python collect.py && python fit_chance.py          # compare simple model vs network
     python fit_chance.py --save                                    # simple model (0-5 min, fallback)
     python train_net.py --all                                      # the app's network (~5 min on a GPU)
+
+### Predicted radar images (the image network)
+
+A second network (`nowcast/imgmodel.py`) predicts the radar itself, 10 minutes at a time.
+Each step sees the last hour of radar on the 2 km grid: 7 frames, every 10 minutes, each
+older one lined up along the motion. It also sees the motion, the place, the time of day
+and the tracked rain cells. It outputs how the rain will change in the next 10 minutes
+(the wind still does the moving). That frame becomes the newest one in the history and
+the oldest is dropped, so the next step already uses a predicted frame. 9 steps give 90
+minutes.
+
+Rain cells (`nowcast/cells.py`) are patches of rain at 20 dBZ or more, followed from frame to frame.
+Each one's size, peak, age, growth over 10 and 30 minutes, merges and splits, and whether it is new
+or came in from outside the radar are painted over its area as input maps. They move with the wind
+during the forecast.
+
+The loss (`loss_v2` in `tools/train_img.py`) mixes the error at each cell with the error
+over ~10 and ~40 km areas, adds scores for rain at 20 and 35 dBZ, and penalises a
+wrong total rain area. The first version scored only the cell error. It "dried up": a
+shower predicted 5 km off was punished twice, so the network learned to drop uncertain
+rain. By 90 minutes it showed only 9% of the real rain area.
+
+Tested like the chance network (4 blocks of days, each predicted by a network that
+never saw them), against moving the latest radar with the wind:
+
+| lead | CSI 20 dBZ, wind | CSI 20 dBZ, network | FSS 40 km, wind | FSS 40 km, network | rain area vs real, wind | rain area vs real, network |
+|---|---|---|---|---|---|---|
+| 10 min | 0.494 | 0.504 | 0.967 | 0.973 | 0.88 | 0.97 |
+| 30 min | 0.259 | 0.278 | 0.869 | 0.893 | 0.87 | 0.97 |
+| 60 min | 0.129 | 0.154 | 0.698 | 0.761 | 0.84 | 0.90 |
+| 90 min | 0.073 | 0.099 | 0.537 | 0.624 | 0.78 | 0.78 |
+
+The app uses the predicted images for three things (`nowcast/imgrain.py`, run by the engine
+on every new radar frame, ~0.3 s on a GPU):
+- **Map:** forecast frames are the predicted images. The minutes between them slide along
+  the motion. Predicted 2 km averages under 12 dBZ are hidden; without that, the averaging
+  draws a faint rim around every shower.
+- **Chance:** at every 10 minutes, a logistic fit (`nowcast/data/img_rain.json`) combines the
+  predicted rain at and around the place (~6/14/30 km) with the chance network's value.
+  Between those times its effect on the network's chance is interpolated.
+  On held-out days this beats the chance network alone by ~2% Brier (6.6% at 10 minutes).
+  The images alone are ~4% worse than the network: a network trained only for the
+  chance does that job better.
+- **Amount:** the rain rate comes from the predicted dBZ (Marshall-Palmer, Z = 200 R^1.6), ×1.40.
+  Averaging into 2 km cells counts only ~70% of the rain, and the factor corrects that. Over
+  the next 60/90 minutes it gets totals of ≥1 mm right more often than moving the radar
+  (CSI 0.270/0.278 vs 0.251/0.244). The page shows the expected mm for the next hour.
+
+Without `nowcast/data/img_model_v2.pt` and `img_rain.json` (or if the network fails), the app
+uses the chance network alone and moves the radar with the wind.
+
+Tried, didn't help: hourly IMS satellite infrared (cloud-top temperature, `nowcast/satellite.py`,
+`--sat`). It tied v2 up to 30 minutes and was worse after (FSS 40 km at 90 minutes: 0.586 vs 0.624).
+The pictures are 30-90 minutes old by the time they can be used, and 16 days is little to learn from.
+
+Retrain (after `build_dataset.py` above; each takes a while on a GPU, capped at 80% of the machine):
+
+    python tools/build_frames.py                  # radar on the 2 km grid -> archive/img/
+    python tools/build_cells.py                   # rain cells -> archive/net/cells/
+    python tools/build_truth.py                   # real rain per 2 km cell, for scoring amounts
+    python tools/train_img.py --fold 0 --loss v2  (1, 2, 3)   # test versions -> archive/img/runs/v2/
+    python tools/train_img.py --compare           # scores of every version vs moving the radar
+    cd tools && python eval_img_rain.py           # chance and amounts vs the chance network
+    python fit_img_rain.py                        # -> nowcast/data/img_rain.json
+    python train_img.py --all --loss v2           # the app's network -> nowcast/data/img_model_v2.pt
 
 ### Security (network modes)
 - One shared key (192 random bits); only its SHA-256 hash is stored (`secrets/keys.json`). The link
