@@ -1,7 +1,7 @@
 """Score DeepMind's DGMR (unchanged, trained on UK radar) against our networks on held-out days.
 
-    python tools/eval_dgmr.py                       (after dgmr_inputs.py and run_dgmr.py)
-    python tools/eval_dgmr.py --run ft --folds 3    fine-tuned version (train_dgmr.py --predict)
+    python research/eval_dgmr.py                       (after dgmr_inputs.py and run_dgmr.py)
+    python research/eval_dgmr.py --run ft --folds 3    fine-tuned version (train_dgmr.py --predict)
 
 With fewer than 4 folds only the map scores are shown (the chance and amount fits need the other folds).
 
@@ -22,6 +22,11 @@ import time
 
 import numpy as np
 import torch
+
+import pathlib  # noqa: E402
+import sys  # noqa: E402
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "tools"))  # shared helpers (evaluate.py, ...)
 
 import eval_img_rain as R
 import evaluate as E

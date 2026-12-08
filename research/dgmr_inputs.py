@@ -1,6 +1,6 @@
-"""Inputs for DeepMind's DGMR nowcasting model, for the test in tools/eval_dgmr.py.
+"""Inputs for DeepMind's DGMR nowcasting model, for the test in research/eval_dgmr.py.
 
-    python tools/dgmr_inputs.py
+    python research/dgmr_inputs.py
 
 DGMR (Ravuri et al., Nature 2021; model snapshot CC BY 4.0, from
 gs://dm-nowcasting-example-data/tfhub_snapshots/256x256) takes the last 4 radar frames,
@@ -13,6 +13,11 @@ held-out example of each fold (same examples and order as tools/eval_img_rain.py
 from __future__ import annotations
 
 import numpy as np
+
+import pathlib  # noqa: E402
+import sys  # noqa: E402
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "tools"))  # shared helpers (evaluate.py, ...)
 
 import evaluate as E  # noqa: E402 (also puts the project on sys.path)
 import eval_img_rain as R

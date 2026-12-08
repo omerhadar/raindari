@@ -32,7 +32,7 @@ MODEL_FILE = DATA / "net_model.pt"
 # "static" ones never change (stored in the model file); "env" ones change with time and
 # are given per radar frame on a coarser grid (network grid / ENV_DS).
 EXTRAS = {
-    "terrain": ("static", 5),  # elevation, land, distance to coast, slope east/north (tools/fetch_env.py)
+    "terrain": ("static", 5),  # elevation, land, distance to coast, slope east/north (research/fetch_env.py)
     "nwp": ("env", 11),  # weather-model conditions: instability, moisture, cold air aloft, wind, model rain
     "sst": ("env", 1),  # sea surface temperature
     "cells": ("grid", 11),  # tracked rain cells: size, peak, age, growth, merges/splits (nowcast/cells.py)

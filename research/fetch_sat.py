@@ -1,6 +1,6 @@
 """Hourly satellite infrared (cloud-top temperature) images from the IMS website.
 
-    python tools/fetch_sat.py [day ...]      every hour of the rainy days in archive/net (+ the 2 hours before)
+    python research/fetch_sat.py [day ...]      every hour of the rainy days in archive/net (+ the 2 hours before)
 
 IMS publishes one EUMETSAT infrared picture of the Middle East per hour (600x600 JPEG,
 coastlines drawn on it, brighter = colder cloud top). The file names carry Israel local
@@ -14,6 +14,11 @@ import sys
 import time
 
 import httpx
+
+import pathlib  # noqa: E402
+import sys  # noqa: E402
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "tools"))  # shared helpers (evaluate.py, ...)
 
 import evaluate as E  # noqa: E402 (also puts the project on sys.path)
 from nowcast.radar import USER_AGENT

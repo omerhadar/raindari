@@ -1,6 +1,6 @@
 """Train every variant x seed x fold that has no result yet, a few at a time on the GPU.
 
-    python tools/run_variants.py [variant ...]      default: all of VARIANTS
+    python research/run_variants.py [variant ...]      default: all of VARIANTS
     python tools/train_net.py --compare             then show the table
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ import pathlib
 import subprocess
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent / "tools"  # train_net.py
 RUNS = ROOT.parent / "archive" / "net" / "runs"
 VARIANTS = ["base", "terrain", "nwp", "sst", "terrain+nwp+sst", "cells"]
 SEEDS = [0, 1]

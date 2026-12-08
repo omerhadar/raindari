@@ -4,7 +4,7 @@
     python tools/train_img.py --all         trained on every day -> nowcast/data/img_model.pt
     python tools/train_img.py --compare     table of all fold results (every loss version)
     add --loss v2 to train with the second loss (results in archive/img/runs/v2)
-    add --sat to also feed the IMS satellite infrared layers (tools/build_sat.py; runs/<loss>sat)
+    add --sat to also feed the IMS satellite infrared layers (research/build_sat.py; runs/<loss>sat)
     add --trend to also feed growth-trend maps (imgmodel.trend_maps; runs/<loss>trend)
 
 Needs archive/img (tools/build_frames.py), archive/net (build_dataset.py: motion, examples)

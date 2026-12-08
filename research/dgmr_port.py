@@ -1,6 +1,6 @@
 """Check the PyTorch DGMR (nowcast/dgmr.py) against DeepMind's TensorFlow output and save it.
 
-    python tools/dgmr_port.py      (after tools/dgmr_export.py)
+    python research/dgmr_port.py      (after research/dgmr_export.py)
 
 -> archive/dgmr/dgmr_256.pt (state dict)
 """

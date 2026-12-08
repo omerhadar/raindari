@@ -2,7 +2,7 @@
 
 The released model (CC BY 4.0, gs://dm-nowcasting-example-data/tfhub_snapshots/256x256) is a
 TensorFlow 1 graph with only the generator. This is the same network, layer by layer, read off
-that graph (tools/dgmr_export.py saves the weights it uses; tools/dgmr_port.py checks this module
+that graph (research/dgmr_export.py saves the weights it uses; research/dgmr_port.py checks this module
 against TensorFlow's own output):
 
 - context: the last 4 frames (mm/h, ~1 km), each folded 2 x 2 into 4 channels at 128 x 128,
@@ -192,7 +192,7 @@ def _w(a):
 
 
 def load_tf(path) -> Generator:
-    """A Generator with the weights tools/dgmr_export.py saved from DeepMind's snapshot."""
+    """A Generator with the weights research/dgmr_export.py saved from DeepMind's snapshot."""
     W = np.load(path)
     g = Generator()
     sd = {}

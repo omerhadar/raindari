@@ -5,7 +5,7 @@
     python tools/train_net.py --compare                           table of all test results
 
 A variant is "base" or extra inputs joined by "+", e.g. terrain, nwp, terrain+nwp+sst
-(netmodel.EXTRAS; fetch them first with tools/fetch_env.py). Folds are blocks of consecutive
+(netmodel.EXTRAS; fetch them first with research/fetch_env.py). Folds are blocks of consecutive
 days (evaluate.day_folds), so a test day's storm was never seen. Test results (Brier score of
 the chance per lead time, inside the evaluation area) go to archive/net/runs/*.json.
 """

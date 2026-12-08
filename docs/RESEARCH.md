@@ -30,7 +30,7 @@ points, lower is better; base rate ~0.042):
 
 Decision: the network from 5 minutes on, the simple model for 0-5 minutes and as the fallback.
 Other inputs for the network (terrain, weather-model conditions, sea temperature, rain cells) can be
-compared with `tools/fetch_env.py`, `tools/run_variants.py` and `python tools/train_net.py --compare`.
+compared with `research/fetch_env.py`, `research/run_variants.py` and `python tools/train_net.py --compare`.
 
 ## Predicting the radar images
 
@@ -68,8 +68,8 @@ of the real one.*
 
 ### Tried, didn't help
 
-- Satellite infrared (IMS cloud-top temperature, hourly; `nowcast/satellite.py`, `tools/fetch_sat.py`,
-  `tools/build_sat.py`, `train_img.py --sat`): tied v2 up to 30 minutes and was worse after (FSS 40 km at
+- Satellite infrared (IMS cloud-top temperature, hourly; `nowcast/satellite.py`, `research/fetch_sat.py`,
+  `research/build_sat.py`, `train_img.py --sat`): tied v2 up to 30 minutes and was worse after (FSS 40 km at
   90 minutes 0.586 vs 0.624). The pictures are 30-90 minutes old by the time they can be used, and 16 days
   is little to learn from.
 - Trend maps (how the rain changed over the last 10-60 minutes, following the air; `train_img.py
@@ -84,7 +84,7 @@ It draws possible futures that look like real radar instead of a smooth average.
 ### Used unchanged (zero-shot)
 
 Tested in its 256 km square around central Israel on 641 held-out forecasts (every 2nd one), one drawn
-future (`tools/dgmr_inputs.py`, `tools/run_dgmr.py`, `tools/eval_dgmr.py`):
+future (`research/dgmr_inputs.py`, `research/run_dgmr.py`, `research/eval_dgmr.py`):
 
 | score | method | 10 min | 30 min | 60 min | 90 min |
 |---|---|---|---|---|---|
@@ -114,11 +114,11 @@ DGMR's futures. v2 blurs into smooth patches after ~30 minutes; DGMR keeps sharp
 
 ### Fine-tuning on IMS radar
 
-DGMR is ported to PyTorch (`nowcast/dgmr.py`): `tools/dgmr_export.py` saves the weights DeepMind's graph
-uses and `tools/dgmr_port.py` checks the port against TensorFlow's output (max relative difference
+DGMR is ported to PyTorch (`nowcast/dgmr.py`): `research/dgmr_export.py` saves the weights DeepMind's graph
+uses and `research/dgmr_port.py` checks the port against TensorFlow's output (max relative difference
 ~5e-5). On a GPU it draws 4 futures in ~0.15 s (vs ~4.5 s on the CPU with TensorFlow).
 
-`tools/train_dgmr.py` fine-tunes it as in the paper: spatial and temporal discriminators (trained from
+`research/train_dgmr.py` fine-tunes it as in the paper: spatial and temporal discriminators (trained from
 scratch, since DeepMind didn't release them; first alone against the unchanged generator), hinge loss and
 the grid-cell regulariser, with a small generator learning rate. First test, 12 training days, held-out
 3-6 Dec 2026 (260 forecasts, one future):

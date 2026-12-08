@@ -1,7 +1,7 @@
-"""Run DGMR on archive/dgmr/in_fold*.npz (tools/dgmr_inputs.py). Needs TensorFlow, so it runs in
+"""Run DGMR on archive/dgmr/in_fold*.npz (research/dgmr_inputs.py). Needs TensorFlow, so it runs in
 its own environment (the app uses PyTorch):
 
-    .venv-dgmr\\Scripts\\python tools/run_dgmr.py
+    .venv-dgmr\\Scripts\\python research/run_dgmr.py
 
 Per example, SAMPLES possible futures. Kept for every 10 minutes 10..90, on the 2 km network
 grid (each 2 x 2 block of DGMR pixels):

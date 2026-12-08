@@ -51,7 +51,8 @@ Inside the IMS area, the forecast for the whole area is computed in the backgrou
 radar frame arrives (a few seconds); a request only reads it at its position (~20 ms). Without the
 model files or PyTorch the app falls back step by step to the simpler methods.
 
-How these choices were made, with the test scores: [docs/RESEARCH.md](docs/RESEARCH.md).
+How these choices were made, with the test scores: [docs/RESEARCH.md](docs/RESEARCH.md). The scripts
+for those experiments (other network inputs, satellite, DeepMind's DGMR) are in `research/`.
 
 ## Training
 
@@ -70,30 +71,6 @@ older frames. Retrain as rainy days add up (then restart the server):
 
 Each training script can also train test versions (`--fold 0..3`) to score against held-out days;
 the scripts use at most ~80% of the machine.
-
-## Running on the internet
-
-Security in network modes:
-- One shared key (192 random bits); only its SHA-256 hash is stored. The link sets a
-  Secure/HttpOnly/SameSite=Lax cookie and the key is removed from the address bar.
-- Every wrong key costs a 1 s delay; 5 wrong keys lock an address out for an hour, and a burst of
-  wrong keys from everywhere restricts access to recently logged-in addresses.
-- Per-address rate limits; at most 2 forecasts calculated at once.
-- Strict Content-Security-Policy, no referrer, no framing; Leaflet loaded with SRI hashes.
-- GET only, no API docs, generic error messages; details go to `logs/server.log` (queries and keys
-  are never logged).
-
-HTTPS: without a domain, a self-signed certificate (each device shows a one-time warning). With a
-DuckDNS name, a free Let's Encrypt certificate, proven through a DNS record so only the app's port
-needs forwarding:
-
-1. Put your DuckDNS token in `secrets/duckdns.ini` as `dns_duckdns_token=<token>`.
-2. `python run.py --set-domain NAME.duckdns.org`, then `python run.py --get-cert`.
-3. `python run.py --public` then uses the certificate, keeps the DNS record pointed at the current IP
-   and renews the certificate when it has under 30 days left.
-
-Certbot runs from `.certbot-venv` through `tools/certbot_user.py` (no admin rights needed). Local
-settings, keys and certificates live in `secrets/`, which is never committed.
 
 ## Data and credits
 

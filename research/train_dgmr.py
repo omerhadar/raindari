@@ -1,8 +1,8 @@
 """Fine-tune DeepMind's DGMR (nowcast/dgmr.py) on IMS radar.
 
-    python tools/train_dgmr.py --fold 3           # train without fold 3's days (of the 16 test days) -> archive/dgmr/runs/ft/fold3.pt
-    python tools/train_dgmr.py --predict 3        # its forecasts for tools/eval_dgmr.py --run ft
-    python tools/train_dgmr.py --all              # all days (for the app)
+    python research/train_dgmr.py --fold 3           # train without fold 3's days (of the 16 test days) -> archive/dgmr/runs/ft/fold3.pt
+    python research/train_dgmr.py --predict 3        # its forecasts for research/eval_dgmr.py --run ft
+    python research/train_dgmr.py --all              # all days (for the app)
 
 As in the paper (Ravuri et al. 2021), a conditional GAN: the generator draws 18 future frames
 from 4 past ones and a random z; two discriminators learn to tell real futures from drawn ones,
@@ -13,7 +13,7 @@ from scratch: first WARMUP steps train only them against the unchanged DeepMind 
 both train (2 discriminator steps per generator step), with a small generator learning rate.
 The generator's weights are kept as an exponential moving average, which is what is saved.
 
-Training data (tools/build_dgmr_data.py): 256 x 256 km crops of the 1 km radar, inside radar
+Training data (research/build_dgmr_data.py): 256 x 256 km crops of the 1 km radar, inside radar
 coverage, chosen more often where it rains. Uses at most ~80% of the machine.
 """
 from __future__ import annotations
@@ -28,6 +28,11 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.utils.parametrizations import spectral_norm
+
+import pathlib  # noqa: E402
+import sys  # noqa: E402
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "tools"))  # shared helpers (evaluate.py, ...)
 
 import build_dgmr_data as B
 import evaluate as E  # noqa: E402 (also puts the project on sys.path)

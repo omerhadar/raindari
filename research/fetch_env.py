@@ -1,8 +1,8 @@
 """Extra inputs for the network variants (nowcast/netmodel.py EXTRAS), from Open-Meteo (free, no key).
 
-    python tools/fetch_env.py terrain   elevation (open map tiles) -> nowcast/data/terrain.npz (once)
-    python tools/fetch_env.py nwp       weather-model conditions for every training example
-    python tools/fetch_env.py sst       sea surface temperature for every training example
+    python research/fetch_env.py terrain   elevation (open map tiles) -> nowcast/data/terrain.npz (once)
+    python research/fetch_env.py nwp       weather-model conditions for every training example
+    python research/fetch_env.py sst       sea surface temperature for every training example
 
 Changing inputs are written to archive/net/env/{name}/{day}.npz, one row per example in
 archive/net/{day}.npz, on the network grid / ENV_DS (they are smooth; the network upsamples).
@@ -17,6 +17,11 @@ import zoneinfo
 import cv2
 import httpx
 import numpy as np
+
+import pathlib  # noqa: E402
+import sys  # noqa: E402
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "tools"))  # shared helpers (evaluate.py, ...)
 
 import evaluate as E  # noqa: E402 (also puts the project on sys.path)
 from nowcast import netmodel as N

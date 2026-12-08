@@ -1,6 +1,6 @@
-"""Satellite infrared layers for every example of archive/net (needs tools/fetch_sat.py first).
+"""Satellite infrared layers for every example of archive/net (needs research/fetch_sat.py first).
 
-    python tools/build_sat.py [day ...]
+    python research/build_sat.py [day ...]
 
 For each example time t: the newest IMS infrared picture that would have been online at t
 (its time <= t - LATENCY_MIN, at most MAX_AGE_MIN old) and the one an hour before it,
@@ -19,6 +19,11 @@ import time
 
 import cv2
 import numpy as np
+
+import pathlib  # noqa: E402
+import sys  # noqa: E402
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "tools"))  # shared helpers (evaluate.py, ...)
 
 import evaluate as E  # noqa: E402 (also puts the project on sys.path)
 from nowcast import netmodel as N

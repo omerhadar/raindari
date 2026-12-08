@@ -1,6 +1,6 @@
 r"""Export DeepMind's DGMR generator (TF1 hub snapshot) to numpy, for the PyTorch port in nowcast/dgmr.py.
 
-    .venv-dgmr\Scripts\python tools/dgmr_export.py
+    .venv-dgmr\Scripts\python research/dgmr_export.py
 
 The snapshot keeps raw weights and spectral-norm power-iteration vectors; the graph divides each
 weight by its largest singular value before use. Here the graph is run once and the weights it

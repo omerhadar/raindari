@@ -1,6 +1,6 @@
-"""Radar on DGMR's ~1 km grid, for fine-tuning DGMR (tools/train_dgmr.py).
+"""Radar on DGMR's ~1 km grid, for fine-tuning DGMR (research/train_dgmr.py).
 
-    python tools/build_dgmr_data.py [day ...]      all days of archive/net by default
+    python research/build_dgmr_data.py [day ...]      all days of archive/net by default
 
 archive/dgmr/frames/{day}.npy + .npz: every 5-minute frame from 15 min before the day to 90 min after it
 (the 4 context frames and 18 targets of forecasts made during the day), the IMS radar's rain
@@ -16,6 +16,11 @@ import sys
 import time
 
 import numpy as np
+
+import pathlib  # noqa: E402
+import sys  # noqa: E402
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "tools"))  # shared helpers (evaluate.py, ...)
 
 import evaluate as E  # noqa: E402 (also puts the project on sys.path)
 from nowcast.radar import NO_ECHO
