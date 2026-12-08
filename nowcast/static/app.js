@@ -11,7 +11,7 @@ const map = L.map("map", { zoomControl: false }).setView([32.08, 34.78], 9);
 L.control.zoom({ position: "topright" }).addTo(map);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 18, className: "basemap",
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · radar <a href="https://ims.gov.il/en/RadarSatellite">IMS</a> / <a href="https://www.rainviewer.com/">RainViewer</a>',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · radar <a href="https://ims.gov.il/en/RadarSatellite">IMS</a> / <a href="https://www.rainviewer.com/">RainViewer</a> · nowcast: <a href="https://github.com/google-deepmind/deepmind-research/tree/master/nowcasting">DGMR</a> (DeepMind, CC BY 4.0)',
 }).addTo(map);
 
 let marker = null, circle = null, overlay = null, data = null, current = 0, timer = null, pos = null;
@@ -87,7 +87,8 @@ function renderNote() {
     : good.join(", ") + " min";
   $("note").innerHTML =
     `Bars: chance of rain at your spot each minute. Beyond ~30 min showers form and fade faster than they move, so chances stay moderate.` +
-    (d.chance_model === "network + images" ? ` Chances and amounts also use predicted radar images (10 min at a time, from the last hour of radar and the tracked rain cells).` : "") +
+    (d.chance_model === "network + DGMR" ? ` Chances and amounts also use DGMR's predicted radar (4 possible futures, from the last 15 minutes of radar).`
+      : d.chance_model === "network + images (v2)" ? ` Chances and amounts also use predicted radar images (legacy v2 network: 10 min at a time, from the last hour of radar and the tracked rain cells).` : "") +
     `<br>
      ${esc(d.source)}: latest image ${fmt(d.radar_time)} (${d.radar_age_min} min old) — "now" is predicted from it.
      Self-test: beat "nothing moves" at ${goodTxt} ahead.` +
@@ -161,7 +162,7 @@ function showFrame(i) {
   mode.hidden = false;
   mode.className = "card " + (fc ? "fc" : "obs");
   mode.textContent = fc
-    ? `Forecast for ${fmt(f.time)}: ${f.predicted ? "radar image predicted by the network" : "the radar moved with the wind"}, not what the radar saw. It may be wrong.`
+    ? `Forecast for ${fmt(f.time)}: ${f.model === "dgmr" ? "radar image predicted by DGMR (one possible future)" : f.predicted ? "radar image predicted by the network (legacy v2)" : "the radar moved with the wind"}, not what the radar saw. It may be wrong.`
     : `Radar: rain measured at ${fmt(f.time)}`;
 
   const m = i - data.now_index;

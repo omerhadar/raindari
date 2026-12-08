@@ -180,7 +180,8 @@ def _ims_spot(run, lat: float, lon: float) -> dict:
         "bounds": [[south, west], [north, east]],
         "step_min": run.step_min,
         "pairs": run.pairs,
-        "chance_model": ("network + images" if run.img_chance is not None
+        "chance_model": ("network + DGMR" if run.img_chance is not None and run.model == "dgmr"
+                         else "network + images (v2)" if run.img_chance is not None
                          else "network" if run.net_maps is not None else "simple"),
         "rain_dbz": RAIN_DBZ,
         "motion": {"speed_kmh": speed, "heading_deg": heading},

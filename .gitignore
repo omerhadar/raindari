@@ -8,3 +8,4 @@ archive/
 .claude/
 *.pyc
 .venv-dgmr/
+nowcast/data/dgmr*.pt

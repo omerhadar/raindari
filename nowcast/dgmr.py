@@ -157,18 +157,22 @@ class Generator(nn.Module):
         return out
 
     def latent(self, z):
-        x = self.z0(z.view(-1, 8, 8, 8).permute(0, 3, 1, 2))
+        """z (B, 512) for a 256 x 256 input, or a grid (B, H/32, W/32, 8) for any size (z_grid)."""
+        if z.dim() == 2:
+            z = z.view(-1, 8, 8, 8)
+        x = self.z0(z.permute(0, 3, 1, 2))
         for i, blk in enumerate(self.lb):
             if i == 3:
                 x = self.att(x)
             x = blk(x)
-        return x  # (B, 768, 8, 8)
+        return x  # (B, 768, H/32, W/32)
 
     def forward(self, frames, z, steps: int = STEPS):
-        """frames (B, 4, 256, 256) mm/h; z (B, 512) -> (B, steps, 256, 256) mm/h for +5 .. +5*steps min."""
+        """frames (B, 4, H, W) mm/h, H and W multiples of 32; z from z_grid (or (B, 512) for 256 x 256)
+        -> (B, steps, H, W) mm/h for +5 .. +5*steps min."""
         b = frames.shape[0]
         states = self.context(frames)[::-1]  # coarse to fine
-        zc = z[:, :Z_COND]
+        zc = z.reshape(b, -1)[:, :Z_COND]  # batch norms: the first 256 values of z, as in the released model
         x = self.latent(z)[:, None].expand(b, steps, -1, -1, -1).flatten(0, 1)
         for lv in range(4):
             h = states[lv]
@@ -184,6 +188,12 @@ class Generator(nn.Module):
         x = x * s + (self.bn_offset[None, None, :, None, None] - self.bn_mean[:steps][None, :, :, None, None] * s)
         x = self.to_rgb(F.relu(x.flatten(0, 1)))
         return F.pixel_shuffle(x, 2).view(b, steps, *frames.shape[2:])
+
+
+def z_grid(b: int, h: int, w: int, device=None, generator=None):
+    """Random latent for b forecasts of an h x w input: (b, h/32, w/32, 8), standard normal. For 256 x 256
+    this is the released model's z (B, 512) reshaped."""
+    return torch.randn(b, h // 32, w // 32, 8, device=device, generator=generator)
 
 
 def _w(a):

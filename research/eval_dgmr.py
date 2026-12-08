@@ -118,6 +118,7 @@ def collect(fold: int, run: str = "") -> dict:
                 time.sleep((time.perf_counter() - t_step) * (1 / TI.SHARE - 1))
     res = {k: torch.cat(v) for k, v in out.items()}
     res["maps"] = acc
+    res["seq"] = torch.from_numpy(np.asarray(data["seq"])[ex])  # which test day each forecast is from
     print(f"fold {fold}: {len(ex)} forecasts, {int(pts.sum())} points each", flush=True)
     return res
 

@@ -2,7 +2,8 @@
 
     python research/train_dgmr.py --fold 3           # train without fold 3's days (of the 16 test days) -> archive/dgmr/runs/ft/fold3.pt
     python research/train_dgmr.py --predict 3        # its forecasts for research/eval_dgmr.py --run ft
-    python research/train_dgmr.py --all              # all days (for the app)
+    python research/train_dgmr.py --all --run ft2    # all days (for the app) -> archive/dgmr/runs/ft2/all.pt
+    python research/train_dgmr.py --export --run ft2 # -> nowcast/data/dgmr_ft.pt (the app's weights)
 
 As in the paper (Ravuri et al. 2021), a conditional GAN: the generator draws 18 future frames
 from 4 past ones and a random z; two discriminators learn to tell real futures from drawn ones,
@@ -296,6 +297,15 @@ def predict(fold: int, run: str, samples: int = 4):
     print(f"fold {fold}: {n} forecasts -> out_{run}_fold{fold}.npz", flush=True)
 
 
+def export(src: pathlib.Path):
+    """A trained generator -> nowcast/data/dgmr_ft.pt for the app (EMA weights in fp16, ~half the size)."""
+    from nowcast import dgmrrain
+    ck = torch.load(src, map_location="cpu", weights_only=False)
+    state = {k: (v.half() if v.is_floating_point() else v) for k, v in ck["state"].items()}
+    torch.save({"state": state, "from": str(src.relative_to(E.ROOT)), "days": ck.get("days")}, dgmrrain.MODEL)
+    print(f"{src} -> {dgmrrain.MODEL} ({dgmrrain.MODEL.stat().st_size / 2 ** 20:.0f} MB)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fold", type=int)
@@ -304,7 +314,11 @@ def main():
     ap.add_argument("--run", default="ft")
     ap.add_argument("--steps", type=int, default=STEPS)
     ap.add_argument("--warmup", type=int, default=WARMUP)
+    ap.add_argument("--export", action="store_true", help="save runs/RUN/all.pt for the app")
     a = ap.parse_args()
+    if a.export:
+        export(RUNS / a.run / "all.pt")
+        return
     if a.predict is not None:
         for k in a.predict or range(4):
             predict(k, a.run)

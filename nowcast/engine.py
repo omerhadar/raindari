@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import chance, imgrain, ims, netmodel
+from . import chance, dgmrrain, imgrain, ims, netmodel
 from .config import (HINDCAST_MIN, MAX_AGE, MINUTES, MOTION_MIN, PAST_MIN, RAIN_DBZ, finite_or_none,
                      map_field)
 from .motion import PairMotion, combine_motion, extrapolate, interpolate, iter_extrapolate, pair_motion
@@ -64,6 +64,19 @@ def _load_img(km_per_px: float):
         return None
 
 
+def _load_dgmr(net):
+    """The fine-tuned DGMR (dgmrrain.py) if its weights, fit and a CUDA GPU are there."""
+    if net is None or not dgmrrain.available():
+        return None
+    try:
+        r = dgmrrain.DgmrRain(net.static[2].cpu().numpy() > 0.5)  # the chance network's radar footprint
+        log.info("DGMR loaded (%s)", r.device)
+        return r
+    except Exception:
+        log.exception("could not load DGMR; using the legacy image network")
+        return None
+
+
 @dataclass
 class Run:
     latest_time: int
@@ -78,6 +91,7 @@ class Run:
     net_maps: np.ndarray | None = None  # learned chance maps per lead, network grid (netmodel.py)
     img_chance: np.ndarray | None = None  # chance from the predicted images + network, per imgrain.LEADS
     img_rate: np.ndarray | None = None  # rain rate (mm/h) from the predicted images, per imgrain.LEADS
+    model: str | None = None  # what predicted the images: "dgmr", "v2" (legacy) or None
     windows: dict = field(default_factory=dict)  # (x0, y0) -> window id
     computed_s: float = 0.0
 
@@ -99,7 +113,8 @@ class IMSEngine:
         # window id -> PNG list; read by requests
         self._png: dict[str, list[bytes]] = {}
         self._net = _load_net()
-        self._img = _load_img(self.dom.km_per_px) if self._net is not None else None
+        self._img = _load_img(self.dom.km_per_px) if self._net is not None else None  # legacy v2, the fallback
+        self._dgmr = _load_dgmr(self._net)
 
     # ---- used by requests ----
 
@@ -163,12 +178,29 @@ class IMSEngine:
             log.exception("network chance failed; using the simple chance model")
             return None
 
-    def _img_maps(self, times: list[int], step_min: int, pm: list, flow_min: np.ndarray, net_maps):
-        """(chance, rate, predicted dBZ) maps from the image network, or (None, None, None)."""
+    def _dgmr_maps(self, times: list[int], step_min: int, flow_min: np.ndarray, net_maps):
+        """(chance, rate, first future mm/h at ~1 km) from DGMR, or None."""
+        if self._dgmr is None or net_maps is None or step_min != dgmrrain.STEP_MIN:
+            return None
+        ts = [times[-1] - k * step_min * 60 for k in range(dgmrrain.CONTEXT - 1, -1, -1)]
+        if any(t not in self._dbz for t in ts):
+            return None
+        try:
+            return self._dgmr.forecast([self._field(t) for t in ts], flow_min, net_maps)
+        except Exception:
+            log.exception("DGMR failed; using the legacy image network")
+            return None
+
+    def _img_maps(self, times: list[int], step_min: int, pm: list, flow_min: np.ndarray, net_maps,
+                  predict: bool = True):
+        """(chance, rate, predicted dBZ) maps from the legacy image network, or (None, None, None).
+        The cell tracker is kept up to date every run, so the network is ready when it is needed."""
         if self._img is None or net_maps is None:
             return None, None, None
         try:
             self._img.track(times, self._field, pm, step_min)
+            if not predict:
+                return None, None, None
             hist = []
             for a in imgrain.M.HIST_MIN:
                 t = times[-1] - a * 60
@@ -209,7 +241,14 @@ class IMSEngine:
         chance_maps = chance.feature_maps(latest, self._field(older), flow_min, self.dom.km_per_px,
                                           older_min=(times[-1] - older) // 60)
         net_maps = self._net_maps(times, step_min, flow_min)
-        img_chance, img_rate, img_pred = self._img_maps(times, step_min, pm, flow_min, net_maps)
+        t_net = time.monotonic()
+        dg = self._dgmr_maps(times, step_min, flow_min, net_maps)
+        img_chance, img_rate, img_pred = self._img_maps(times, step_min, pm, flow_min, net_maps, predict=dg is None)
+        if dg is not None:
+            img_chance, img_rate, dg_pred = dg
+            model = "dgmr"
+        else:
+            model = "v2" if img_pred is not None else None
         t_motion = time.monotonic()
 
         # self-test over the whole area: forecast the latest frame from older ones
@@ -253,13 +292,19 @@ class IMSEngine:
                     add(ex.submit(self._encode, g))
             meta.append({"time": times[-1], "kind": "observed", "exact": True})
             add(ex.submit(self._encode, latest))
-            # forecast: the image network's predicted radar when there is one, else the radar moved with the wind
-            fc = (imgrain.map_frames(latest, img_pred, flow_min) if img_pred is not None
-                  and len(img_pred) * imgrain.M.STEP_MIN == MAX_AGE + MINUTES
-                  else iter_extrapolate(latest, flow_min, MAX_AGE + MINUTES))
+            # forecast: DGMR's first future, else the legacy network's predicted radar, else the radar
+            # moved with the wind
+            map_model = model
+            if model == "dgmr" and len(dg_pred) * dgmrrain.STEP_MIN == MAX_AGE + MINUTES:
+                fc = dgmrrain.map_frames(latest, dg_pred, flow_min)
+            elif model == "v2" and len(img_pred) * imgrain.M.STEP_MIN == MAX_AGE + MINUTES:
+                fc = imgrain.map_frames(latest, img_pred, flow_min)
+            else:
+                map_model = None
+                fc = iter_extrapolate(latest, flow_min, MAX_AGE + MINUTES)
             for m, g in enumerate(fc, start=1):
                 meta.append({"time": times[-1] + m * 60, "kind": "forecast", "exact": False,
-                             "predicted": img_pred is not None})
+                             "predicted": map_model is not None, "model": map_model})
                 add(ex.submit(self._encode, g))
             pngs = [p.result() if isinstance(p, cf.Future) else p for p in pngs]
         for m, p in zip(meta, pngs):
@@ -270,7 +315,7 @@ class IMSEngine:
         windows = {o: uuid.uuid4().hex[:12] for o in self.origins}
         run = Run(times[-1], step_min, pairs, latest, flow_min.astype(np.float32), hindcast, meta,
                   radar_index=len(meta) - 1 - (MAX_AGE + MINUTES), chance_maps=chance_maps, net_maps=net_maps,
-                  img_chance=img_chance, img_rate=img_rate, windows=windows)
+                  img_chance=img_chance, img_rate=img_rate, model=model, windows=windows)
         run.computed_s = time.monotonic() - t_start
         new_png = {wid: [p[o] for p in pngs] for o, wid in windows.items()}
         keep = set(self.run.windows.values()) if self.run else set()  # pages may still load the previous run
@@ -283,7 +328,7 @@ class IMSEngine:
         self._dbz = {t: v for t, v in self._dbz.items() if t in times}
         self._pairs = {k: v for k, v in self._pairs.items() if k[0] in times}
         self._obs_png = {k: v for k, v in self._obs_png.items() if k[0] >= past[0]}
-        log.info("IMS engine: new run for %s in %.1fs (motion %.1fs, self-test %.1fs, maps %.1fs)",
-                 time.strftime("%H:%M", time.localtime(times[-1])), run.computed_s, t_motion - t_start,
-                 t_hind - t_motion, time.monotonic() - t_hind)
+        log.info("IMS engine: new run for %s in %.1fs (motion %.1fs, %s %.1fs, self-test %.1fs, maps %.1fs)",
+                 time.strftime("%H:%M", time.localtime(times[-1])), run.computed_s, t_net - t_start,
+                 model or "no images", t_motion - t_net, t_hind - t_motion, time.monotonic() - t_hind)
         return True

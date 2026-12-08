@@ -133,8 +133,46 @@ the grid-cell regulariser, with a small generator learning rate. First test, 12 
 
 Fine-tuning closes DGMR's gap at 10 minutes and helps up to ~30 minutes and in placing the rain (FSS);
 at 60-90 minutes 12 days were not enough. It also shows too much rain area early on (115% at 10 min).
-In progress: the same with ~100 more rainy days (below), and adding the rain cells, place and hour as
-extra inputs.
+
+### Fine-tuning on 108 rainy days
+
+The same, with the older seasons found below (108 training days; same held-out 3-6 Dec 2026):
+
+| score | method | 10 min | 20 min | 30 min | 60 min | 90 min |
+|---|---|---|---|---|---|---|
+| CSI 20 dBZ | v2 | .523 | .379 | .292 | .159 | .096 |
+| CSI 20 dBZ | DGMR, 12 days | .525 | .409 | .324 | .200 | .129 |
+| CSI 20 dBZ | DGMR, 108 days | .516 | .401 | .337 | .226 | .160 |
+| CSI 35 dBZ | v2 | .225 | .081 | .036 | .007 | .002 |
+| CSI 35 dBZ | DGMR, 108 days | .239 | .119 | .069 | .026 | .015 |
+| FSS 40 km | v2 | .975 | .940 | .898 | .760 | .604 |
+| FSS 40 km | DGMR, 108 days | .977 | .953 | .925 | .849 | .779 |
+| rain area vs real | v2 | .99 | .99 | 1.00 | .87 | .75 |
+| rain area vs real | DGMR, 108 days | 1.09 | 1.10 | 1.09 | .97 | .90 |
+
+More data helps most where 12 days didn't: at 60-90 minutes (CSI at 90 minutes 1.7x v2's; FSS 40 km
+.779 vs .604). Decision: DGMR fine-tuned on all days became the app's forecast (map, chance and
+amounts, `nowcast/dgmrrain.py`); v2 stays as the fallback when there is no GPU or the DGMR files are
+missing.
+
+Chance and amounts (`research/fit_dgmr_rain.py`, fitted on 3 of the 4 held-out days and scored on the
+4th, in turn): Brier skill vs the chance network alone
+
+| method | 10 min | 30 min | 60 min | 90 min |
+|---|---|---|---|---|
+| v2 + chance network | 7.2% | 2.1% | 1.4% | 1.2% |
+| DGMR (108 days) + chance network | 10.2% | 7.8% | 8.3% | 7.6% |
+
+Next-60-minute totals per 2 km cell: mean error 0.101 mm vs v2's 0.114, CSI for ≥1 mm 0.348 vs 0.272.
+DGMR's futures need almost no scaling (×0.95; v2 ×1.40).
+
+Running it over the whole radar area at once: DGMR's latent noise is drawn as a grid at the input's
+size (24 x 20 for 768 x 640 km), as DeepMind's own larger release does, so there are no tile seams.
+Scored in the same square (`research/dgmr_full_check.py`) it matches the 256 km runs (CSI 20 dBZ at
+90 minutes .162, FSS 40 km .786). 4 futures of the whole area take ~0.8 s on an RTX 4070 Ti, drawn one
+at a time (~4 GB; all 4 at once need ~13 GB and are slower).
+
+Next to try: the rain cells, place and hour as extra inputs.
 
 ## More data
 
