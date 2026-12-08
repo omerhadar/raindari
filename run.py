@@ -2,7 +2,8 @@
 
     python run.py                       this computer only: http://localhost:8000 (no invite needed)
     python run.py --lan                 your network:  https://<lan-ip>:8443   (invite needed)
-    python run.py --public              the internet:  https://<public-ip>:25565 (invite needed)
+    python run.py --public              the internet:  https://<public-ip>:8443  (invite needed)
+                                        (--port N, or "public_port" in secrets/settings.json)
 
     python run.py --set-domain NAME.duckdns.org   use a DuckDNS name (token in secrets/duckdns.ini)
     python run.py --get-cert                      get a free Let's Encrypt certificate for it
@@ -31,8 +32,8 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent
 CERT_DIR = ROOT / ".cache" / "cert"
 LOG_DIR = ROOT / "logs"
-PUBLIC_PORT = 25565
 SETTINGS = ROOT / "secrets" / "settings.json"
+DEFAULT_PUBLIC_PORT = 8443
 DUCKDNS_INI = ROOT / "secrets" / "duckdns.ini"
 LE_DIR = ROOT / ".cache" / "le"
 CERTBOT = [str(ROOT / ".certbot-venv" / "Scripts" / "python.exe"), str(ROOT / "tools" / "certbot_user.py")]
@@ -228,7 +229,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--lan", action="store_true", help="serve HTTPS to the local network")
-    mode.add_argument("--public", action="store_true", help=f"serve HTTPS to the internet on port {PUBLIC_PORT}")
+    mode.add_argument("--public", action="store_true", help="serve HTTPS to the internet")
     mode.add_argument("--new-key", action="store_true", help="create/replace the shared access key")
     mode.add_argument("--key-info", action="store_true")
     mode.add_argument("--set-domain", metavar="NAME.duckdns.org")
@@ -263,7 +264,7 @@ def main():
         replacing = bool(keys.info())
         key = keys.new_key()
         host = (domain if domain and le_cert(domain) else None) or a.public_ip or public_ip() or "<your-public-ip>"
-        port = a.port or PUBLIC_PORT
+        port = a.port or settings().get("public_port", DEFAULT_PUBLIC_PORT)
         if replacing:
             print("Old key replaced: previous links and saved logins stop working now.")
         print("Shared access link (shown once, send it privately):")
@@ -291,7 +292,7 @@ def main():
         print("No access key yet. Create one first:  python run.py --new-key")
         sys.exit(1)
     ips = [lan_ip()]
-    port = a.port or (PUBLIC_PORT if a.public else 8443)
+    port = a.port or (settings().get("public_port", DEFAULT_PUBLIC_PORT) if a.public else 8443)
     real = le_cert(domain) if (a.public and domain) else None
     if a.public:
         pub = a.public_ip or public_ip()

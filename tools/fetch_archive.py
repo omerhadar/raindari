@@ -9,6 +9,7 @@ import concurrent.futures as cf
 import datetime as dt
 import pathlib
 import sys
+import time
 
 import httpx
 
@@ -28,13 +29,21 @@ def fetch(stamps: list[str]) -> list[str]:
         f = OUT / f"{s}.png"
         if f.exists():
             return "have"
-        r = client.get(URL.format(s))
+        for attempt in range(6):  # the site sometimes drops connections: back off and retry
+            try:
+                r = client.get(URL.format(s))
+                break
+            except httpx.TransportError:
+                time.sleep(5 * 2 ** attempt)
+        else:
+            return "error"  # not saved: a later run tries again
+        time.sleep(0.2)
         if r.status_code != 200:
             return "missing"
         f.write_bytes(r.content)
         return "new"
 
-    with cf.ThreadPoolExecutor(4) as ex:  # gentle on the IMS site
+    with cf.ThreadPoolExecutor(3) as ex:  # gentle on the IMS site
         return list(ex.map(get, stamps))
 
 
